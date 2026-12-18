@@ -8,7 +8,7 @@ withDefaults(
     radius?: number
     padding?: string
     blur?: string
-    saturate?: number
+    saturate?: string | number
     tint?: string
     interactive?: boolean
     mouseContainer?: HTMLElement | null

@@ -2,11 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { GLASS_TOKENS, setGlassTheme, setGlassVariant } from '../src/tokens'
 
 describe('tokens', () => {
-  it('writes camelCase theme keys as kebab-case custom properties', () => {
+  it('reads a bare saturate number as a percentage', () => {
     const host = document.createElement('div')
     setGlassTheme({ saturate: 210, padding: '8px 12px' }, host)
-    expect(host.style.getPropertyValue('--glass-saturate')).toBe('210')
+    expect(host.style.getPropertyValue('--glass-saturate')).toBe('210%')
     expect(host.style.getPropertyValue('--glass-padding')).toBe('8px 12px')
+  })
+
+  it('leaves an explicit saturate unit alone', () => {
+    const host = document.createElement('div')
+    setGlassTheme({ saturate: '1.4' }, host)
+    expect(host.style.getPropertyValue('--glass-saturate')).toBe('1.4')
   })
 
   it('maps the light variant onto a data attribute', () => {
@@ -23,6 +29,8 @@ describe('tokens', () => {
       .join('\n')
     expect(css).toContain('--glass-radius')
     expect(css).toContain('--glass-sheen')
-    expect(GLASS_TOKENS.tint).toMatch(/rgba?\(/)
+    // A white wash over the frost reads as plastic, so the shipped tint stays clear.
+    expect(GLASS_TOKENS.tint).toBe('transparent')
+    expect(GLASS_TOKENS.saturate).toBe('140%')
   })
 })

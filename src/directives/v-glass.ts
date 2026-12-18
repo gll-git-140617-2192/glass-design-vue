@@ -1,5 +1,6 @@
 import { buildFilterMarkup } from '../engine/filter'
 import { createGlassSurface, type GlassSurfaceHandle } from '../core/surface'
+import { saturateVar } from '../tokens'
 import type { GlassMode } from '../types'
 import type { Directive } from 'vue'
 
@@ -9,7 +10,7 @@ export interface GlassDirectiveValue {
   tint?: string
   rim?: string
   blur?: string
-  saturate?: number
+  saturate?: string | number
   radius?: number
   elasticity?: number
   displacementScale?: number
@@ -35,7 +36,7 @@ const VARS: Array<[keyof GlassDirectiveValue, string, (v: never) => string]> = [
   ['tint', '--gd-tint', String],
   ['rim', '--gd-rim', String],
   ['blur', '--gd-blur', String],
-  ['saturate', '--gd-saturate', String],
+  ['saturate', '--gd-saturate', saturateVar],
   ['radius', '--gd-radius', (v: number) => `${v}px`],
 ]
 

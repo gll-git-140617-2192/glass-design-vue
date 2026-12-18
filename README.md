@@ -141,10 +141,21 @@ whole library follows.
 
 ```css
 :root {
-  --glass-blur: 22px;
-  --glass-tint: rgba(255, 255, 255, 0.1);
+  /* Blur is the frosted-plastic dial: past ~10px the backdrop stops reading as
+     something the glass is sitting on top of. */
+  --glass-blur: 8px;
+  --glass-saturate: 160%;
+  --glass-tint: rgba(8, 12, 28, 0.18);
 }
 ```
+
+Two traps in there, both measured rather than guessed:
+
+- `saturate()` is a **multiplier** when unitless, so `165` means 16 500 % and every channel clips to
+  white. Pass a percentage. Props and `setGlassTheme` accept a bare number and append `%` for you.
+- Do not put `mix-blend-mode` on the decoration layers. A blended sibling forces the surface into an
+  offscreen group, Chromium then resolves `.gd-warp`'s backdrop inside that group, and the frost
+  plus refraction vanish while every computed style still reads correct.
 
 A light treatment ships as a second stylesheet, applied by attribute:
 
@@ -184,12 +195,13 @@ maps) and the stylesheet at 4 kB (≈1 kB). Only ~7.5 kB gzip is on the critical
 ```bash
 npm run dev            # playground on :5183 over an animated scene
 npm run test           # vitest + jsdom unit tests
-npm run accept         # 24 real-Chromium checks over CDP (boots vite + Chrome itself)
+npm run accept         # 25 real-Chromium checks over CDP (boots vite + Chrome itself)
 npm run check          # typecheck + test + build + size-limit + publint
 ```
 
-`npm run accept` exists because jsdom cannot composite a backdrop or resolve a tier selector — the
-visual contract is asserted in headless Chrome instead, as DOM/CSSOM reads rather than screenshots.
+`npm run accept` exists because jsdom cannot composite a backdrop or resolve a tier selector. One of
+its checks screenshots a card with the glass layers hidden and again with them shown, then compares
+pixels: computed styles can look perfect while the frost paints nothing.
 
 ## Credits
 

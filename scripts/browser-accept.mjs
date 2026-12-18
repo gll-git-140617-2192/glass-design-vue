@@ -89,6 +89,8 @@ launch(chrome, [
   `--remote-debugging-port=${DEBUG_PORT}`,
   `--user-data-dir=${process.env.TMPDIR ?? '/tmp'}/glass-design-accept-${DEBUG_PORT}`,
   '--no-first-run',
+  // The pixel check compares a screenshot against CSS pixel coordinates.
+  '--force-device-scale-factor=1',
   '--window-size=1280,900',
   'about:blank',
 ])
@@ -184,7 +186,8 @@ check(
   await evaluate(
     `(() => { const cs = getComputedStyle(document.querySelector('.gd-surface .gd-warp')); return cs.backdropFilter || cs.webkitBackdropFilter })()`,
   ),
-  (v) => typeof v === 'string' && v.includes('blur(') && v.includes('saturate('),
+  // Chrome reports saturate(140%) as saturate(1.4); 140 here would be 14 000 %.
+  (v) => typeof v === 'string' && /blur\(\d/.test(v) && /saturate\((?:0?\.\d+|[12](?:\.\d+)?)\)/.test(v),
 )
 check(
   'tier 1 wires the SVG refraction filter onto .gd-warp',
@@ -245,6 +248,59 @@ check(
     return { elastic: host.classList.contains('gd-host--elastic'), hostTransform: getComputedStyle(host).transform, chipTransform: getComputedStyle(chip).transform, chipClass: chip.classList.contains('gd-host--elastic') }
   })()`),
   (v) => v.elastic && v.hostTransform.startsWith('matrix') && v.chipTransform === 'none' && v.chipClass === false,
+)
+
+// ---- pixels, not CSSOM: does the glass survive its own layer stack? ----
+/* A blended decoration layer forces the surface into an offscreen group, and
+   Chromium then resolves the warp's backdrop inside that group — every computed
+   style still reads correct while the frost paints nothing. Caught by pixels. */
+await evaluate(
+  `(() => { const s = document.createElement('style'); s.textContent = '*,*::before,*::after{animation-play-state:paused !important;transition:none !important}'; document.head.append(s) })()`,
+)
+const card = await evaluate(
+  `(() => { const r = document.querySelector('.gd-card').getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y + scrollY), width: Math.round(r.width), height: Math.round(r.height) } })()`,
+)
+const setRule = (css) =>
+  evaluate(`(() => {
+    let s = document.getElementById('gd-accept-rule')
+    if (!s) { s = document.createElement('style'); s.id = 'gd-accept-rule'; document.head.append(s) }
+    s.textContent = ${JSON.stringify(css)}
+  })()`)
+const shotCard = async () => (await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })).data
+
+await setRule('')
+await nap(300)
+const shown = await shotCard()
+await setRule('.gd-warp,.gd-rim,.gd-sheen,.gd-glow{display:none !important}')
+await nap(300)
+const hidden = await shotCard()
+await setRule('')
+
+const frost = await evaluate(`window.__frost = async (offData, onData, box) => {
+  const load = (d) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.src = 'data:image/png;base64,' + d })
+  const grab = (img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); return c.getContext('2d').getImageData(0, 0, img.width, img.height).data }
+  const off = await load(offData), on = await load(onData)
+  const A = grab(off), B = grab(on)
+  const wA = off.width, wB = on.width, pad = 10
+  const chroma = (D, i) => Math.max(D[i], D[i + 1], D[i + 2]) - Math.min(D[i], D[i + 1], D[i + 2])
+  let n = 0, sum = 0, cA = 0, cB = 0
+  for (let y = box.y + pad; y < box.y + box.height - pad; y++) {
+    for (let x = box.x + pad; x < box.x + box.width - pad; x++) {
+      const ia = (y * wA + x) * 4
+      const ib = (y * wB + x) * 4
+      if (ia + 2 >= A.length || ib + 2 >= B.length) continue
+      n++
+      sum += (Math.abs(A[ia] - B[ib]) + Math.abs(A[ia + 1] - B[ib + 1]) + Math.abs(A[ia + 2] - B[ib + 2])) / 3
+      cA += chroma(A, ia)
+      cB += chroma(B, ib)
+    }
+  }
+  return { px: n, shot: wA + 'x' + off.height + '/' + wB + 'x' + on.height, delta: +(sum / n).toFixed(1), chroma: +((cB / n) / Math.max(1, cA / n)).toFixed(2) }
+}; window.__frost(${JSON.stringify(hidden)}, ${JSON.stringify(shown)}, ${JSON.stringify(card)})`)
+check(
+  'glass body really samples and saturates the backdrop',
+  frost,
+  (v) => v.px > 5000 && v.delta > 8 && v.chroma > 1.05,
 )
 
 // ---- controls ----

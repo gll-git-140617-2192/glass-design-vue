@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { buildFilterSvg } from '../engine/filter'
+import { saturateVar } from '../tokens'
 import { createGlassSurface, type GlassSurfaceHandle } from './surface'
 import type { GlassMode } from '../types'
 
@@ -11,7 +12,7 @@ const props = withDefaults(
     radius?: number
     padding?: string
     blur?: string
-    saturate?: number
+    saturate?: string | number
     tint?: string
     rim?: string
     elasticity?: number
@@ -64,7 +65,7 @@ const inlineTokens = computed(() => {
   if (props.radius != null) vars['--gd-radius'] = `${props.radius}px`
   if (props.padding) vars['--gd-padding'] = props.padding
   if (props.blur) vars['--gd-blur'] = props.blur
-  if (props.saturate != null) vars['--gd-saturate'] = String(props.saturate)
+  if (props.saturate != null) vars['--gd-saturate'] = saturateVar(props.saturate)
   if (props.tint) vars['--gd-tint'] = props.tint
   if (props.rim) vars['--gd-rim'] = props.rim
   return vars

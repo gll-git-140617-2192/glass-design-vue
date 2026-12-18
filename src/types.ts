@@ -24,7 +24,8 @@ export interface GlassTheme {
   radius?: string
   padding?: string
   blur?: string
-  saturate?: number
+  /** CSS `saturate()` argument. A bare number is read as a percentage (140 → `140%`), since a unitless multiplier means 14000 %. */
+  saturate?: string | number
   tint?: string
   flat?: string
   shadow?: string

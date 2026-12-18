@@ -66,8 +66,14 @@ describe('GlassCard', () => {
     springy.unmount()
   })
 
-  it('gives two cards two filters', async () => {
-    const a = mount(GlassCard)
+  /** A unitless saturate is a multiplier, so 180 would mean 18 000 %. */
+  it('turns a numeric saturate into a percentage', () => {
+    const wrapper = mount(GlassCard, { props: { saturate: 180 } })
+    expect((wrapper.element as HTMLElement).style.getPropertyValue('--gd-saturate')).toBe('180%')
+    wrapper.unmount()
+  })
+
+  it('gives two cards two filters', async () => {    const a = mount(GlassCard)
     const b = mount(GlassCard)
     await expect.poll(() => a.element.querySelector('filter')?.id).toMatch(/^gd\d+$/)
     await expect.poll(() => b.element.querySelector('filter')?.id).toMatch(/^gd\d+$/)

@@ -1,12 +1,17 @@
 import type { GlassTheme, GlassVariant } from './types'
 
+/** `saturate(140)` is 14000 % — a bare number from the JS API always means percent. */
+export function saturateVar(value: string | number): string {
+  return typeof value === 'number' ? `${value}%` : value
+}
+
 /** Mirrors the :root block in styles/glass.css — kept for tests and JS-only consumers. */
 export const GLASS_TOKENS = {
   radius: '18px',
   padding: '20px 26px',
-  blur: '16px',
-  saturate: 165,
-  tint: 'rgba(255, 255, 255, 0.07)',
+  blur: '6px',
+  saturate: '140%',
+  tint: 'transparent',
   flat: 'rgba(255, 255, 255, 0.15)',
   shadow: '0 14px 44px rgba(0, 0, 0, 0.3)',
   rim: 'rgba(255, 255, 255, 0.5)',
@@ -38,6 +43,8 @@ export function setGlassTheme(theme: GlassVariant | GlassTheme = 'glass', root?:
   if (typeof theme === 'string') return setGlassVariant(theme, root)
   const target = root ?? document.documentElement
   for (const [key, value] of Object.entries(theme)) {
-    if (value !== undefined) target.style.setProperty(toVarName(key as keyof GlassTheme), String(value))
+    if (value === undefined) continue
+    const css = key === 'saturate' ? saturateVar(value as string | number) : String(value)
+    target.style.setProperty(toVarName(key as keyof GlassTheme), css)
   }
 }

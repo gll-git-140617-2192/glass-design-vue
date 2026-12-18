@@ -4,11 +4,14 @@
 :root {
   --glass-radius: 18px;
   --glass-padding: 20px 26px;
-  --glass-blur: 16px;
-  --glass-saturate: 165;
-  --glass-tint: rgba(255, 255, 255, 0.07);
+  /* Upstream recipe: 4px base + blurAmount 0.0625 * 32. A heavier blur reads as
+     frosted plastic, not glass, and it starves the refraction of detail. */
+  --glass-blur: 6px;
+  /* CSS saturate() is a multiplier when unitless: 140 would mean 14000 %. */
+  --glass-saturate: 140%;
+  --glass-tint: transparent;
   --glass-flat: rgba(255, 255, 255, 0.15);
-  --glass-shadow: 0 14px 44px rgba(0, 0, 0, 0.3);
+  --glass-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
   --glass-rim: rgba(255, 255, 255, 0.5);
   --glass-glow: rgba(255, 255, 255, 0.6);
   --glass-text: #ffffff;
@@ -94,7 +97,10 @@
   background: var(--glass-flat);
 }
 
-/* Edge light, as in the reference implementation: two masked rings. */
+/* Edge light, as in the reference implementation: two masked rings.
+   These layers must NOT use mix-blend-mode. A blended sibling forces the
+   surface into an offscreen group, and Chromium then resolves the warp's
+   backdrop inside that group — the frost and refraction paint nothing. */
 .gd-rim,
 .gd-sheen {
   position: absolute;
@@ -115,13 +121,11 @@
 }
 
 .gd-rim {
-  mix-blend-mode: screen;
-  opacity: calc(0.2 * var(--glass-sheen));
+  opacity: calc(0.34 * var(--glass-sheen));
 }
 
 .gd-sheen {
-  mix-blend-mode: overlay;
-  opacity: var(--glass-sheen);
+  opacity: calc(0.5 * var(--glass-sheen));
 }
 
 [data-glass-tier='3'] .gd-rim,
@@ -136,19 +140,18 @@
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
-  mix-blend-mode: overlay;
   background-image: radial-gradient(circle at 50% 0%, var(--gd-glow, var(--glass-glow)) 0%, rgba(255, 255, 255, 0) 65%);
   transition: opacity var(--glass-duration) var(--glass-ease);
 }
 
 .gd-surface--interactive:hover .gd-glow,
 .gd-host--interactive:hover .gd-glow {
-  opacity: 0.5;
+  opacity: 0.3;
 }
 
 .gd-surface--interactive:active .gd-glow,
 .gd-host--interactive:active .gd-glow {
-  opacity: 0.8;
+  opacity: 0.48;
 }
 
 .gd-content {
