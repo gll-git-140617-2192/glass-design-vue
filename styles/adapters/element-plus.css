@@ -1,0 +1,59 @@
+/* Optional bridge for Element Plus projects. Import it after element-plus's own
+   stylesheet so these single-class selectors win without !important.
+
+   import 'element-plus/dist/index.css'
+   import 'glass-design-vue/styles/glass.css'
+   import 'glass-design-vue/styles/adapters/element-plus.css'
+*/
+
+.el-overlay {
+  background: rgba(12, 14, 18, 0.42);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  backdrop-filter: blur(8px) saturate(140%);
+}
+
+.el-dialog,
+.el-message-box,
+.el-drawer,
+.el-notification,
+.el-message {
+  border-radius: var(--glass-radius);
+  background: var(--glass-tint);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-rim);
+}
+
+.el-popper.is-light,
+.el-select-dropdown,
+.el-dropdown-menu,
+.el-picker-panel,
+.el-card {
+  border-radius: calc(var(--glass-radius) * 0.66);
+  background: var(--glass-tint);
+  border: 1px solid var(--glass-rim);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+}
+
+.el-dialog__title,
+.el-message-box__title,
+.el-card__header,
+.el-message__content,
+.el-notification__content {
+  color: var(--glass-text);
+}
+
+.el-dialog__body,
+.el-message-box__content,
+.el-card__body {
+  color: color-mix(in srgb, var(--glass-text) 82%, transparent);
+}
+
+/* Element Plus renders its own header strip; keep it off the refraction path. */
+.el-dialog__headerbtn {
+  position: relative;
+  z-index: 3;
+}

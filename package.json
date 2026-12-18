@@ -1,0 +1,115 @@
+{
+  "name": "glass-design-vue",
+  "version": "0.1.0",
+  "description": "Apple-style liquid glass for Vue 3: a refraction engine, drop-in components, a v-glass directive and design tokens — with an explicit degradation tier for Safari and Firefox.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "vue",
+    "vue3",
+    "glass",
+    "glassmorphism",
+    "liquid-glass",
+    "backdrop-filter",
+    "svg-filter",
+    "design-tokens",
+    "directive"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gll-git-140617-2192/glass-design-vue.git"
+  },
+  "author": "gll-git-140617-2192",
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./tokens": {
+      "import": {
+        "types": "./dist/tokens.d.ts",
+        "default": "./dist/tokens.js"
+      },
+      "require": {
+        "types": "./dist/tokens.d.cts",
+        "default": "./dist/tokens.cjs"
+      }
+    },
+    "./styles/*": "./styles/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "styles",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "dev": "vite --mode playground",
+    "accept": "node scripts/browser-accept.mjs",
+    "build": "vite build && node scripts/dts.mjs",
+    "playground:build": "vite build --mode playground-build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "vue-tsc --noEmit",
+    "publint": "publint",
+    "size": "size-limit",
+    "check": "npm run typecheck && npm run test && npm run build && npm run size && npm run publint"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "peerDependencies": {
+    "vue": "^3.3.0"
+  },
+  "peerDependenciesMeta": {
+    "element-plus": {
+      "optional": true
+    },
+    "tailwindcss": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@size-limit/preset-small-lib": "^11.2.0",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.0.0",
+    "@vue/test-utils": "^2.4.6",
+    "jsdom": "^26.0.0",
+    "publint": "^0.3.25",
+    "size-limit": "^11.2.0",
+    "typescript": "^5.8.0",
+    "vite": "^7.0.0",
+    "vite-plugin-dts": "^4.5.0",
+    "vitest": "^3.0.0",
+    "vue": "^3.5.13",
+    "vue-tsc": "^2.2.0"
+  },
+  "size-limit": [
+    {
+      "name": "liquid glass (import from index)",
+      "path": "dist/index.js",
+      "limit": "35 kB",
+      "ignore": [
+        "vue"
+      ]
+    },
+    {
+      "name": "core stylesheet",
+      "path": "styles/glass.css",
+      "limit": "4 kB"
+    }
+  ]
+}

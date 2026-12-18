@@ -1,0 +1,198 @@
+/* glass-design-vue · structural glass + default (dark backdrop) tokens.
+   Tier differences live here, not in JS: [data-glass-tier] is written once by the probe. */
+
+:root {
+  --glass-radius: 18px;
+  --glass-padding: 20px 26px;
+  --glass-blur: 16px;
+  --glass-saturate: 165;
+  --glass-tint: rgba(255, 255, 255, 0.07);
+  --glass-flat: rgba(255, 255, 255, 0.15);
+  --glass-shadow: 0 14px 44px rgba(0, 0, 0, 0.3);
+  --glass-rim: rgba(255, 255, 255, 0.5);
+  --glass-glow: rgba(255, 255, 255, 0.6);
+  --glass-text: #ffffff;
+  --glass-sheen: 1;
+  --glass-duration: 0.2s;
+  --glass-ease: ease-out;
+}
+
+.gd-surface,
+.gd-host {
+  position: relative;
+  isolation: isolate;
+}
+
+.gd-surface {
+  display: inline-block;
+  border-radius: var(--gd-radius, var(--glass-radius));
+  box-shadow: var(--glass-shadow);
+  transform: translate3d(var(--gd-tx, 0px), var(--gd-ty, 0px), 0)
+    scale(calc(var(--gd-sx, 1) * var(--gd-press, 1)), calc(var(--gd-sy, 1) * var(--gd-press, 1)));
+  transition: transform var(--glass-duration) var(--glass-ease);
+}
+
+/* Cards are layout blocks; a bare surface hugs its content. */
+.gd-surface.gd-card {
+  display: block;
+}
+
+/* Directive hosts opt in: a transform makes the author's element a containing
+   block for its own absolutely positioned children, so it is never implicit. */
+.gd-host--elastic {
+  transform: translate3d(var(--gd-tx, 0px), var(--gd-ty, 0px), 0)
+    scale(calc(var(--gd-sx, 1) * var(--gd-press, 1)), calc(var(--gd-sy, 1) * var(--gd-press, 1)));
+  transition: transform var(--glass-duration) var(--glass-ease);
+}
+
+.gd-surface--interactive,
+.gd-host--interactive,
+.gd-host--elastic {
+  will-change: transform;
+}
+
+.gd-surface--interactive {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gd-surface--interactive:active,
+.gd-host--interactive:active {
+  --gd-press: 0.96;
+}
+
+.gd-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Frosted body. Sits behind content, above the host's own background. */
+.gd-warp {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--gd-tint, var(--glass-tint));
+  -webkit-backdrop-filter: blur(var(--gd-blur, var(--glass-blur))) saturate(var(--gd-saturate, var(--glass-saturate)));
+  backdrop-filter: blur(var(--gd-blur, var(--glass-blur))) saturate(var(--gd-saturate, var(--glass-saturate)));
+  pointer-events: none;
+}
+
+/* Tier 1 — Chromium: the backdrop result is displaced by the edge mask. */
+[data-glass-tier='1'] .gd-warp {
+  filter: var(--gd-refract, none);
+}
+
+/* Tier 2 — Safari / Firefox: url() cannot displace a backdrop, frost only. */
+/* Tier 3 — no backdrop-filter at all: flat translucent slab keeps the shape legible. */
+[data-glass-tier='3'] .gd-warp {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--glass-flat);
+}
+
+/* Edge light, as in the reference implementation: two masked rings. */
+.gd-rim,
+.gd-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--gd-sheen, none);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  box-shadow:
+    inset 0 0 0 0.5px var(--gd-rim, var(--glass-rim)),
+    inset 0 1px 3px rgba(255, 255, 255, 0.25),
+    0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.gd-rim {
+  mix-blend-mode: screen;
+  opacity: calc(0.2 * var(--glass-sheen));
+}
+
+.gd-sheen {
+  mix-blend-mode: overlay;
+  opacity: var(--glass-sheen);
+}
+
+[data-glass-tier='3'] .gd-rim,
+[data-glass-tier='3'] .gd-sheen {
+  opacity: 0;
+}
+
+.gd-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: overlay;
+  background-image: radial-gradient(circle at 50% 0%, var(--gd-glow, var(--glass-glow)) 0%, rgba(255, 255, 255, 0) 65%);
+  transition: opacity var(--glass-duration) var(--glass-ease);
+}
+
+.gd-surface--interactive:hover .gd-glow,
+.gd-host--interactive:hover .gd-glow {
+  opacity: 0.5;
+}
+
+.gd-surface--interactive:active .gd-glow,
+.gd-host--interactive:active .gd-glow {
+  opacity: 0.8;
+}
+
+.gd-content {
+  position: relative;
+  z-index: 1;
+  display: block;
+  padding: var(--gd-padding, var(--glass-padding));
+  color: var(--gd-text, var(--glass-text));
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+button.gd-button {
+  border: 0;
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+button.gd-button[disabled] {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* Outranks the interactive :active rule so a disabled button never squishes. */
+button.gd-button[disabled]:active {
+  --gd-press: 1;
+}
+
+/* Without something to sample, refraction is invisible — say so while developing. */
+.gd-surface[data-glass-warn='flat-background']::after,
+.gd-host[data-glass-warn='flat-background']::after {
+  content: 'glass has nothing to refract — put an image or gradient behind it';
+  position: absolute;
+  left: 0;
+  top: 100%;
+  margin-top: 6px;
+  font: 500 11px/1.4 system-ui, sans-serif;
+  color: #c8321e;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gd-surface,
+  .gd-glow {
+    transition: none;
+  }
+}
