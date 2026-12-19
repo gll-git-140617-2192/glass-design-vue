@@ -16,6 +16,7 @@ const saturate = ref(140)
 const refract = ref(70)
 const aberration = ref(2)
 const elasticity = ref(0.15)
+const overLight = ref(false)
 
 const modes: GlassMode[] = ['standard', 'polar', 'prominent', 'shader']
 
@@ -63,6 +64,10 @@ const styleVars = computed(() => ({
 
         <label>
           elasticity <input v-model.number="elasticity" type="range" min="0" max="0.6" step="0.05" /> {{ elasticity }}
+        </label>
+
+        <label>
+          overLight <input v-model="overLight" type="checkbox" /> {{ overLight ? '压暗背景' : '原样' }}
         </label>
 
         <div class="row">
@@ -124,6 +129,7 @@ const styleVars = computed(() => ({
             :displacement-scale="refract"
             :aberration="aberration"
             :elasticity="elasticity"
+            :over-light="overLight"
             padding="26px 30px"
           >
             <h3>GlassCard</h3>
@@ -142,6 +148,7 @@ const styleVars = computed(() => ({
               aberration,
               elasticity,
               interactive: true,
+              overLight,
             }"
             style="padding: 26px 30px"
           >

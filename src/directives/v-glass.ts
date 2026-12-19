@@ -16,6 +16,8 @@ export interface GlassDirectiveValue {
   displacementScale?: number
   aberration?: number
   interactive?: boolean
+  /** Heavy dark frost for light backdrops, as in the reference showcase. */
+  overLight?: boolean
   mouseContainer?: HTMLElement | null
 }
 
@@ -88,7 +90,8 @@ function keyOf(value: GlassDirectiveValue): string {
 
 function paintFilter(el: HTMLElement, entry: Entry): void {
   const value = entry.value
-  const scale = value.displacementScale ?? 70
+  // A light backdrop washes the displacement out, so the reference halves it.
+  const scale = (value.displacementScale ?? 70) * (value.overLight ? 0.5 : 1)
   const aberration = value.aberration ?? 2
   entry.filterGroup.innerHTML = entry.href
     ? buildFilterMarkup({
@@ -113,6 +116,7 @@ function syncVars(el: HTMLElement, entry: Entry): void {
   }
   el.classList.toggle('gd-host--interactive', Boolean(entry.value.interactive))
   el.classList.toggle('gd-host--elastic', entry.value.elasticity != null)
+  el.classList.toggle('gd-host--light', Boolean(entry.value.overLight))
 }
 
 function apply(el: HTMLElement, value: GlassDirectiveValue): void {
@@ -122,14 +126,15 @@ function apply(el: HTMLElement, value: GlassDirectiveValue): void {
     const structureChanged = keyOf(value) !== keyOf(entry.value)
     const modeChanged = value.mode !== entry.value.mode
     const elasticityChanged = value.elasticity !== entry.value.elasticity
+    const lightChanged = value.overLight !== entry.value.overLight
     entry.value = value
     if (elasticityChanged && value.elasticity !== undefined) entry.surface.setElasticity(value.elasticity)
-    if (structureChanged) syncVars(el, entry)
+    if (structureChanged || lightChanged) syncVars(el, entry)
     if (modeChanged) {
       el.dataset.glassMode = value.mode ?? 'standard'
       entry.surface.setMode(value.mode ?? 'standard')
     }
-    if (structureChanged || modeChanged) paintFilter(el, entry)
+    if (structureChanged || modeChanged || lightChanged) paintFilter(el, entry)
     return
   }
 
@@ -165,8 +170,15 @@ function apply(el: HTMLElement, value: GlassDirectiveValue): void {
   }
   syncVars(el, created)
 
-  const classNames = ['gd-warp', 'gd-rim', 'gd-sheen', ...(value.interactive ? ['gd-glow'] : [])]
-  // Reverse prepend so document order ends up warp → rim → sheen → glow.
+  const classNames = [
+    'gd-warp',
+    'gd-rim',
+    'gd-sheen',
+    ...(value.interactive ? ['gd-hover gd-hover--top', 'gd-hover gd-hover--press', 'gd-hover gd-hover--bloom'] : []),
+  ]
+  // Reverse prepend so the decoration layers land in paint order. The host is
+  // already the glass box, so unlike the component there is no wrapper between
+  // it and the frost — which is why its rings cannot blend here.
   for (const className of [...classNames].reverse()) {
     const node = layer(className)
     el.prepend(node)
@@ -189,7 +201,7 @@ function release(el: HTMLElement): void {
     else el.style.removeProperty(property)
   }
   el.style.removeProperty('--gd-refract')
-  el.classList.remove('gd-host', 'gd-host--interactive', 'gd-host--elastic')
+  el.classList.remove('gd-host', 'gd-host--interactive', 'gd-host--elastic', 'gd-host--light')
   delete el.dataset.glassMode
   registry.delete(el)
 }

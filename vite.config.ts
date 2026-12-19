@@ -1,4 +1,5 @@
 import { fileURLToPath, URL } from 'node:url'
+import react from '@vitejs/plugin-react'
 import vue from '@vitejs/plugin-vue'
 import dts from 'vite-plugin-dts'
 import { defineConfig } from 'vite'
@@ -17,6 +18,15 @@ export default defineConfig(({ mode }) => {
         include: ['test/**/*.spec.ts'],
         setupFiles: ['test/setup.ts'],
       },
+    }
+  }
+
+  if (mode === 'lab') {
+    return {
+      root: fileURLToPath(new URL('./lab', import.meta.url)),
+      plugins: [vue(), react()],
+      resolve: { alias },
+      server: { port: 5188 },
     }
   }
 

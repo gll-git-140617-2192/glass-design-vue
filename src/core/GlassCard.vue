@@ -11,6 +11,7 @@ withDefaults(
     saturate?: string | number
     tint?: string
     interactive?: boolean
+    overLight?: boolean
     mouseContainer?: HTMLElement | null
   }>(),
   { mode: 'standard' },
@@ -28,6 +29,7 @@ withDefaults(
     :saturate="saturate"
     :tint="tint"
     :interactive="interactive"
+    :over-light="overLight"
     :mouse-container="mouseContainer"
   >
     <slot />

@@ -5,7 +5,8 @@
 [data-glass-variant='light'] {
   --glass-tint: rgba(255, 255, 255, 0.25);
   --glass-flat: rgba(255, 255, 255, 0.74);
-  /* Upstream overLight recipe: 12px base + blurAmount * 32. */
+  /* A light backdrop gives the frost almost nothing to hold onto, so this theme
+     blurs harder than the dark one. Independent of the per-instance overLight prop. */
   --glass-blur: 14px;
   --glass-saturate: 140%;
   --glass-rim: rgba(255, 255, 255, 0.85);
@@ -27,9 +28,9 @@
     0 1px 4px rgba(22, 26, 32, 0.12);
 }
 
-/* No mix-blend-mode here either: blending these layers would sever the warp's
-   backdrop on the light variant too. The wash is tuned with opacity instead. */
-:root[data-glass-variant='light'] .gd-sheen,
-[data-glass-variant='light'] .gd-sheen {
-  opacity: calc(0.34 * var(--glass-sheen));
+/* The overlay ring blows out on a white backdrop, so this theme drives both rings
+   through one opacity token instead of restacking them. */
+:root[data-glass-variant='light'],
+[data-glass-variant='light'] {
+  --glass-sheen: 0.45;
 }

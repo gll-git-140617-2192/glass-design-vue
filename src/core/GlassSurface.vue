@@ -19,6 +19,8 @@ const props = withDefaults(
     displacementScale?: number
     aberration?: number
     interactive?: boolean
+    /** Heavy dark frost for light backdrops, as in the reference showcase. */
+    overLight?: boolean
     mouseContainer?: HTMLElement | null
   }>(),
   {
@@ -27,6 +29,7 @@ const props = withDefaults(
     elasticity: 0.15,
     displacementScale: 70,
     aberration: 2,
+    overLight: false,
   },
 )
 
@@ -76,7 +79,8 @@ const defs = computed(() =>
     ? buildFilterSvg({
         id: id.value,
         href: href.value,
-        scale: props.displacementScale,
+        // A light backdrop washes the displacement out, so the reference halves it.
+        scale: props.overLight ? props.displacementScale * 0.5 : props.displacementScale,
         aberration: props.aberration,
         mode: props.mode,
       })
@@ -91,15 +95,25 @@ const refract = computed(() => (defs.value ? `url(#${id.value})` : 'none'))
     :is="props.as"
     ref="root"
     class="gd-surface"
-    :class="{ 'gd-surface--interactive': props.interactive }"
+    :class="{ 'gd-surface--interactive': props.interactive, 'gd-surface--light': props.overLight }"
     :data-glass-mode="props.mode"
     :style="{ ...inlineTokens, '--gd-refract': refract }"
   >
     <svg class="gd-defs" aria-hidden="true" focusable="false" v-html="defs" />
-    <span class="gd-warp" aria-hidden="true" />
+    <template v-if="props.overLight">
+      <span class="gd-shade" aria-hidden="true" />
+      <span class="gd-shade gd-shade--deep" aria-hidden="true" />
+    </template>
+    <span class="gd-glass">
+      <span class="gd-warp" aria-hidden="true" />
+      <span class="gd-content"><slot /></span>
+    </span>
     <span class="gd-rim" aria-hidden="true" />
     <span class="gd-sheen" aria-hidden="true" />
-    <span v-if="props.interactive" class="gd-glow" aria-hidden="true" />
-    <span class="gd-content"><slot /></span>
+    <template v-if="props.interactive">
+      <span class="gd-hover gd-hover--top" aria-hidden="true" />
+      <span class="gd-hover gd-hover--press" aria-hidden="true" />
+      <span class="gd-hover gd-hover--bloom" aria-hidden="true" />
+    </template>
   </component>
 </template>

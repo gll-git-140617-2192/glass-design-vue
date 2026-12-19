@@ -12,32 +12,59 @@
   --glass-tint: transparent;
   --glass-flat: rgba(255, 255, 255, 0.15);
   --glass-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  /* The reference deepens the drop when the glass floats over light content. */
+  --glass-shadow-deep: 0 16px 70px rgba(0, 0, 0, 0.75);
   --glass-rim: rgba(255, 255, 255, 0.5);
-  --glass-glow: rgba(255, 255, 255, 0.6);
+  --glass-glow: rgba(255, 255, 255, 0.5);
+  --glass-glow-hot: rgba(255, 255, 255, 1);
   --glass-text: #ffffff;
   --glass-sheen: 1;
   --glass-duration: 0.2s;
   --glass-ease: ease-out;
 }
 
+/* The reference's edge light blends, and a blended layer forces Chromium to
+   composite the group that holds it — measured 2026-12-19: the frost's chroma
+   collapsed from 60 to 37 the moment the rings shared a group with the warp.
+   So the root stays a plain positioned element (position:relative alone is not a
+   stacking context) and the glass box is its child, exactly as upstream nests
+   the container and leaves the blended rings as its siblings. */
 .gd-surface,
 .gd-host {
   position: relative;
+}
+
+.gd-host {
   isolation: isolate;
 }
 
 .gd-surface {
   display: inline-block;
+}
+
+/* The glass box: what you see, what the frost is clipped to, what stretches. */
+.gd-glass {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
   border-radius: var(--gd-radius, var(--glass-radius));
-  box-shadow: var(--glass-shadow);
+  padding: var(--gd-padding, var(--glass-padding));
+  box-shadow: var(--gd-shadow, var(--glass-shadow));
+  overflow: hidden;
   transform: translate3d(var(--gd-tx, 0px), var(--gd-ty, 0px), 0)
     scale(calc(var(--gd-sx, 1) * var(--gd-press, 1)), calc(var(--gd-sy, 1) * var(--gd-press, 1)));
-  transition: transform var(--glass-duration) var(--glass-ease);
+  transition: transform var(--glass-duration) var(--glass-ease),
+    box-shadow var(--glass-duration) var(--glass-ease);
 }
 
 /* Cards are layout blocks; a bare surface hugs its content. */
 .gd-surface.gd-card {
   display: block;
+}
+
+.gd-surface.gd-card > .gd-glass {
+  display: flex;
 }
 
 /* Directive hosts opt in: a transform makes the author's element a containing
@@ -48,12 +75,6 @@
   transition: transform var(--glass-duration) var(--glass-ease);
 }
 
-.gd-surface--interactive,
-.gd-host--interactive,
-.gd-host--elastic {
-  will-change: transform;
-}
-
 .gd-surface--interactive {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -62,6 +83,41 @@
 .gd-surface--interactive:active,
 .gd-host--interactive:active {
   --gd-press: 0.96;
+}
+
+/* overLight: the reference slips two black layers under the glass — a flat 20 %
+   wash, then a full-strength `overlay` shade that keeps highlights and crushes
+   shadows. They paint before the box, so the frost samples the darkened page.
+   Light mode also trades a heavier frost and a deeper drop for half the refraction. */
+.gd-surface--light,
+.gd-host--light {
+  --gd-light-blur: 8px;
+  --gd-text-shadow: 0 2px 12px rgba(0, 0, 0, 0);
+  --gd-shadow: var(--glass-shadow-deep);
+}
+
+/* The shades blend, so a directive host — which is its own isolated group — cannot
+   carry them. There the same curve is folded into the frost instead: overlaying
+   black maps to 1.6·B − 1, which is brightness(0.533) contrast(3) before the blur. */
+.gd-host--light {
+  --gd-light-filter: brightness(0.533) contrast(3);
+}
+
+.gd-shade {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--gd-radius, var(--glass-radius));
+  background: #000;
+  opacity: 0.2;
+  pointer-events: none;
+  transform: translate3d(var(--gd-tx, 0px), var(--gd-ty, 0px), 0)
+    scale(calc(var(--gd-sx, 1) * var(--gd-press, 1)), calc(var(--gd-sy, 1) * var(--gd-press, 1)));
+  transition: transform var(--glass-duration) var(--glass-ease);
+}
+
+.gd-surface > .gd-shade--deep {
+  mix-blend-mode: overlay;
+  opacity: 1;
 }
 
 .gd-defs {
@@ -79,8 +135,10 @@
   z-index: -1;
   border-radius: inherit;
   background: var(--gd-tint, var(--glass-tint));
-  -webkit-backdrop-filter: blur(var(--gd-blur, var(--glass-blur))) saturate(var(--gd-saturate, var(--glass-saturate)));
-  backdrop-filter: blur(var(--gd-blur, var(--glass-blur))) saturate(var(--gd-saturate, var(--glass-saturate)));
+  -webkit-backdrop-filter: var(--gd-light-filter, ) blur(calc(var(--gd-blur, var(--glass-blur)) + var(--gd-light-blur, 0px)))
+    saturate(var(--gd-saturate, var(--glass-saturate)));
+  backdrop-filter: var(--gd-light-filter, ) blur(calc(var(--gd-blur, var(--glass-blur)) + var(--gd-light-blur, 0px)))
+    saturate(var(--gd-saturate, var(--glass-saturate)));
   pointer-events: none;
 }
 
@@ -97,19 +155,16 @@
   background: var(--glass-flat);
 }
 
-/* Edge light, as in the reference implementation: two masked rings.
-   These layers must NOT use mix-blend-mode. A blended sibling forces the
-   surface into an offscreen group, and Chromium then resolves the warp's
-   backdrop inside that group — the frost and refraction paint nothing. */
+/* Edge light, exactly as the reference stacks it: a soft `screen` ring and a
+   stronger `overlay` ring, both masked to a 1.5px rim. */
 .gd-rim,
 .gd-sheen {
   position: absolute;
   inset: 0;
   z-index: 2;
   padding: 1.5px;
-  border-radius: inherit;
+  border-radius: var(--gd-radius, var(--glass-radius));
   pointer-events: none;
-  background: var(--gd-sheen, none);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -118,13 +173,38 @@
     inset 0 0 0 0.5px var(--gd-rim, var(--glass-rim)),
     inset 0 1px 3px rgba(255, 255, 255, 0.25),
     0 1px 4px rgba(0, 0, 0, 0.35);
+  /* They sit beside the box rather than inside it, so they stretch with it by
+     repeating the same transform instead of inheriting it. */
+  transform: translate3d(var(--gd-tx, 0px), var(--gd-ty, 0px), 0)
+    scale(calc(var(--gd-sx, 1) * var(--gd-press, 1)), calc(var(--gd-sy, 1) * var(--gd-press, 1)));
+  transition: transform var(--glass-duration) var(--glass-ease);
 }
 
 .gd-rim {
-  opacity: calc(0.34 * var(--glass-sheen));
+  background: var(--gd-sheen, none);
 }
 
 .gd-sheen {
+  background: var(--gd-sheen-strong, none);
+}
+
+.gd-surface > .gd-rim {
+  mix-blend-mode: screen;
+  opacity: calc(0.2 * var(--glass-sheen));
+}
+
+.gd-surface > .gd-sheen {
+  mix-blend-mode: overlay;
+  opacity: var(--glass-sheen);
+}
+
+/* A directive host is an isolated group, so its rings cannot blend without
+   taking the frost with them: the same light, unblended and turned up. */
+.gd-host > .gd-rim {
+  opacity: calc(0.34 * var(--glass-sheen));
+}
+
+.gd-host > .gd-sheen {
   opacity: calc(0.5 * var(--glass-sheen));
 }
 
@@ -133,41 +213,79 @@
   opacity: 0;
 }
 
-.gd-glow {
+/* The three hover layers of the reference's interactive variant. They only exist
+   when the glass takes a click, and they all glow from the top edge. */
+.gd-hover {
   position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
+  top: 0;
+  bottom: 0;
+  left: -0.5px;
+  right: -0.5px;
+  z-index: 3;
+  border-radius: var(--gd-radius, var(--glass-radius));
   pointer-events: none;
   opacity: 0;
-  background-image: radial-gradient(circle at 50% 0%, var(--gd-glow, var(--glass-glow)) 0%, rgba(255, 255, 255, 0) 65%);
-  transition: opacity var(--glass-duration) var(--glass-ease);
+  transform: translate3d(var(--gd-tx, 0px), var(--gd-ty, 0px), 0)
+    scale(calc(var(--gd-sx, 1) * var(--gd-press, 1)), calc(var(--gd-sy, 1) * var(--gd-press, 1)));
+  transition: opacity var(--glass-duration) var(--glass-ease),
+    transform var(--glass-duration) var(--glass-ease);
 }
 
-.gd-surface--interactive:hover .gd-glow,
-.gd-host--interactive:hover .gd-glow {
-  opacity: 0.3;
+.gd-surface > .gd-hover {
+  mix-blend-mode: overlay;
 }
 
-.gd-surface--interactive:active .gd-glow,
-.gd-host--interactive:active .gd-glow {
-  opacity: 0.48;
+.gd-hover--top {
+  background-image: radial-gradient(circle at 50% 0%, var(--gd-glow, var(--glass-glow)) 0%, rgba(255, 255, 255, 0) 50%);
+}
+
+.gd-hover--press {
+  background-image: radial-gradient(circle at 50% 0%, var(--gd-glow-hot, var(--glass-glow-hot)) 0%, rgba(255, 255, 255, 0) 80%);
+}
+
+.gd-hover--bloom {
+  background-image: radial-gradient(circle at 50% 0%, var(--gd-glow-hot, var(--glass-glow-hot)) 0%, rgba(255, 255, 255, 0) 100%);
+}
+
+.gd-surface--interactive:hover .gd-hover--top,
+.gd-host--interactive:hover .gd-hover--top {
+  opacity: 0.5;
+}
+
+.gd-surface--interactive:active .gd-hover--press,
+.gd-host--interactive:active .gd-hover--press,
+.gd-surface--interactive:hover:active .gd-hover--press,
+.gd-host--interactive:hover:active .gd-hover--press {
+  opacity: 0.5;
+}
+
+.gd-surface--interactive:hover .gd-hover--bloom,
+.gd-host--interactive:hover .gd-hover--bloom {
+  opacity: 0.4;
+}
+
+.gd-surface--interactive:active .gd-hover--bloom,
+.gd-host--interactive:active .gd-hover--bloom {
+  opacity: 0.8;
 }
 
 .gd-content {
   position: relative;
   z-index: 1;
   display: block;
-  padding: var(--gd-padding, var(--glass-padding));
   color: var(--gd-text, var(--glass-text));
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+  text-shadow: var(--gd-text-shadow, 0 2px 12px rgba(0, 0, 0, 0.4));
 }
 
 button.gd-button {
   border: 0;
+  /* Padding lives on the glass box now, so the root hugs it exactly. */
+  padding: 0;
   font: inherit;
   -webkit-appearance: none;
   appearance: none;
+  background: none;
+  text-align: inherit;
 }
 
 button.gd-button[disabled] {
@@ -194,8 +312,12 @@ button.gd-button[disabled]:active {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gd-surface,
-  .gd-glow {
+  .gd-glass,
+  .gd-shade,
+  .gd-rim,
+  .gd-sheen,
+  .gd-hover,
+  .gd-host--elastic {
     transition: none;
   }
 }

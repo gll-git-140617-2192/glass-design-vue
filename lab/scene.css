@@ -1,0 +1,197 @@
+/* A/B lab scene. Deterministic, self-hosted backdrop: refraction is only
+   measurable if both implementations sample the exact same pixels. */
+
+/* ------------------------------------------------------------------ *
+ * Tailwind utilities the vendored reference component relies on.
+ * Upstream ships no stylesheet — every visual class it uses comes from the
+ * demo app's Tailwind. Without these the reference renders wrong, so the
+ * comparison would be meaningless. Subset, verbatim values.
+ * ------------------------------------------------------------------ */
+.relative {
+  position: relative;
+}
+.pointer-events-none {
+  pointer-events: none;
+}
+.cursor-pointer {
+  cursor: pointer;
+}
+.bg-black {
+  background-color: #000;
+}
+.text-white {
+  color: #fff;
+}
+.opacity-0 {
+  opacity: 0;
+}
+.opacity-20 {
+  opacity: 0.2;
+}
+.opacity-100 {
+  opacity: 1;
+}
+.mix-blend-overlay {
+  mix-blend-mode: overlay;
+}
+.transition-all {
+  transition-property: all;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 0.15s;
+}
+.duration-150 {
+  transition-duration: 150ms;
+}
+.ease-in-out {
+  transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #0a0a0a;
+  color: #fff;
+  font: 400 16px/1.5 system-ui, sans-serif;
+}
+
+body {
+  display: flex;
+  gap: 24px;
+  padding: 24px;
+}
+
+.scene {
+  position: relative;
+  width: 900px;
+  height: 520px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.scene__photo {
+  position: absolute;
+  inset: 0;
+  background: url('/photo-1015.jpg') center / cover no-repeat;
+}
+
+/* Hard tonal edges: a refraction band shows up as a shift across these. */
+.scene__strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 90px;
+}
+
+.scene__strip--a {
+  top: 120px;
+  background: linear-gradient(90deg, #e8442f 0 50%, #0d1b5e 50% 100%);
+}
+
+.scene__strip--b {
+  top: 300px;
+  background: #f5f0e6;
+}
+
+.scene__copy {
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  bottom: 24px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+/* Zero-size anchor: both implementations centre themselves on the same point. */
+#stage {
+  position: absolute;
+  inset: 0;
+}
+
+.impl {
+  position: absolute;
+  top: 250px;
+  left: 450px;
+  width: 0;
+  height: 0;
+}
+
+#panel {
+  width: 300px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+}
+
+#panel h1 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.ctrl {
+  display: grid;
+  gap: 4px;
+}
+
+.ctrl__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.ctrl__value {
+  font: 500 13px/1 ui-monospace, monospace;
+  color: #7fd1ff;
+}
+
+.ctrl input[type='range'] {
+  width: 100%;
+}
+
+.modes {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.modes button {
+  padding: 5px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.modes button[aria-pressed='true'] {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+#verdict {
+  font: 500 12px/1.5 ui-monospace, monospace;
+  white-space: pre-wrap;
+  color: #9ffa9f;
+}
+
+#verdict.bad {
+  color: #ff9f9f;
+}
+
+label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}

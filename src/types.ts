@@ -29,8 +29,12 @@ export interface GlassTheme {
   tint?: string
   flat?: string
   shadow?: string
+  /** Drop used when the surface sits over light content. */
+  shadowDeep?: string
   rim?: string
   glow?: string
+  /** Inner stop of the two stronger hover layers. */
+  glowHot?: string
   text?: string
   sheen?: number
   duration?: string

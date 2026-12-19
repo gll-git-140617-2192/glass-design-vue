@@ -137,7 +137,9 @@ export function createGlassSurface(el: HTMLElement, options: GlassOptions = {}) 
     write('--gd-ty', `${(elastic?.ty ?? 0).toFixed(2)}px`)
     write('--gd-sx', (elastic?.sx ?? 1).toFixed(4))
     write('--gd-sy', (elastic?.sy ?? 1).toFixed(4))
-    write('--gd-sheen', sheen())
+    const [soft, strong] = sheenPair()
+    write('--gd-sheen', soft)
+    write('--gd-sheen-strong', strong)
   }
 
   /** Ported from liquid-glass-react's directional stretch. */
@@ -164,14 +166,19 @@ export function createGlassSurface(el: HTMLElement, options: GlassOptions = {}) 
     }
   }
 
-  /** The rim highlight sweeps with the cursor; the stops need abs(), so they are built here. */
-  function sheen(): string {
-    const angle = 135 + offset.x * 1.2
-    const soft = 0.12 + Math.abs(offset.x) * 0.008
-    const hot = 0.4 + Math.abs(offset.x) * 0.012
-    const stopA = clamp(33 + offset.y * 0.3, 10, 90).toFixed(1)
-    const stopB = clamp(66 + offset.y * 0.4, 10, 90).toFixed(1)
-    return `linear-gradient(${angle.toFixed(1)}deg, rgba(255,255,255,0) 0%, rgba(255,255,255,${soft.toFixed(3)}) ${stopA}%, rgba(255,255,255,${hot.toFixed(3)}) ${stopB}%, rgba(255,255,255,0) 100%)`
+  /**
+   * The rim highlight sweeps with the cursor. The reference paints the same
+   * gradient twice with different alphas — a screen ring and an overlay ring —
+   * and stops are clamped on one side only (max 10 / min 90).
+   */
+  function sheenPair(): [string, string] {
+    const angle = (135 + offset.x * 1.2).toFixed(1)
+    const stopA = Math.max(10, 33 + offset.y * 0.3).toFixed(1)
+    const stopB = Math.min(90, 66 + offset.y * 0.4).toFixed(1)
+    const soft = Math.abs(offset.x)
+    const build = (base: number, peak: number) =>
+      `linear-gradient(${angle}deg, rgba(255,255,255,0) 0%, rgba(255,255,255,${(base + soft * 0.008).toFixed(3)}) ${stopA}%, rgba(255,255,255,${(peak + soft * 0.012).toFixed(3)}) ${stopB}%, rgba(255,255,255,0) 100%)`
+    return [build(0.12, 0.4), build(0.32, 0.6)]
   }
 
   const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(scheduleMeasure) : null

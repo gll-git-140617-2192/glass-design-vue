@@ -9,6 +9,7 @@ withDefaults(
     blur?: string
     tint?: string
     disabled?: boolean
+    overLight?: boolean
   }>(),
   { mode: 'standard', radius: 999 },
 )
@@ -25,6 +26,7 @@ withDefaults(
     :radius="radius"
     :blur="blur"
     :tint="tint"
+    :over-light="overLight"
     :disabled="disabled"
     :style="{ '--gd-padding': '10px 22px' }"
   >

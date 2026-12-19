@@ -7,9 +7,10 @@
  *   GD_CDP_PORT=9400 npm run accept
  */
 import { spawn } from 'node:child_process'
+import { freeCdpPort, freeHttpPort } from './free-port.mjs'
 
-const PORT = Number(process.env.GD_PORT ?? 5183)
-const DEBUG_PORT = Number(process.env.GD_CDP_PORT ?? 9333)
+const PORT = await freeHttpPort(Number(process.env.GD_PORT ?? 5183))
+const DEBUG_PORT = await freeCdpPort(Number(process.env.GD_CDP_PORT ?? 9333))
 const ORIGIN = `http://localhost:${PORT}/`
 const PAGE_TIMEOUT_MS = 2500
 
@@ -177,7 +178,10 @@ check('tier tag on <html> is 1 in Chromium', await evaluate('document.documentEl
 check(
   'surface layer stack renders',
   await evaluate(
-    `(() => { const s = ${surface}; return s ? ['gd-defs','gd-warp','gd-rim','gd-sheen','gd-content'].every(k => !!s.querySelector(':scope > .' + k)) : 'missing' })()`,
+    `(() => { const s = ${surface}; if (!s) return 'missing'
+      const around = ['gd-defs', 'gd-glass', 'gd-rim', 'gd-sheen'].every((k) => !!s.querySelector(':scope > .' + k))
+      const inside = ['gd-warp', 'gd-content'].every((k) => !!s.querySelector(':scope > .gd-glass > .' + k))
+      return around && inside })()`,
   ),
   (v) => v === true,
 )
@@ -223,8 +227,11 @@ check(
 )
 check(
   'elastic response reaches the transform',
-  await evaluate(`getComputedStyle(document.querySelector('.gd-surface')).transform`),
-  (v) => v && v !== 'none' && v.includes('matrix'),
+  await evaluate(`(() => { const s = ${surface}; const b = s.querySelector(':scope > .gd-glass')
+    return { tf: getComputedStyle(b).transform, rootTf: getComputedStyle(s).transform, sx: s.style.getPropertyValue('--gd-sx'), tx: s.style.getPropertyValue('--gd-tx') } })()`),
+  // The stretch lives on the box, never on the root: a transformed root would be
+  // the group the blended rings isolate in and the frost would sample nothing.
+  (v) => v.tf.startsWith('matrix') && v.rootTf === 'none' && (Number(v.sx) !== 1 || v.tx !== '0.00px'),
 )
 
 // ---- the directive must not steal the author's box model ----
@@ -250,6 +257,23 @@ check(
   (v) => v.elastic && v.hostTransform.startsWith('matrix') && v.chipTransform === 'none' && v.chipClass === false,
 )
 
+// The rings blend, and a blended layer may not share a group with the frost. The
+// group is only neutral while the root stays out of the stacking order, so check
+// both halves: the blend modes the reference uses, and a root that forms no group.
+check(
+  'edge light blends while the root stays out of the stacking order',
+  await evaluate(`(() => {
+    const root = document.querySelector('.gd-card');
+    const cs = (el) => getComputedStyle(el);
+    return {
+      rim: cs(root.querySelector(':scope > .gd-rim')).mixBlendMode,
+      sheen: cs(root.querySelector(':scope > .gd-sheen')).mixBlendMode,
+      isolation: cs(root).isolation, transform: cs(root).transform, filter: cs(root).filter, opacity: cs(root).opacity,
+    }
+  })()`),
+  (v) => v.rim === 'screen' && v.sheen === 'overlay' && v.isolation === 'auto' && v.transform === 'none' && v.filter === 'none' && v.opacity === '1',
+)
+
 // ---- pixels, not CSSOM: does the glass survive its own layer stack? ----
 /* A blended decoration layer forces the surface into an offscreen group, and
    Chromium then resolves the warp's backdrop inside that group — every computed
@@ -271,10 +295,15 @@ const shotCard = async () => (await send('Page.captureScreenshot', { format: 'pn
 await setRule('')
 await nap(300)
 const shown = await shotCard()
-await setRule('.gd-warp,.gd-rim,.gd-sheen,.gd-glow{display:none !important}')
+await setRule('.gd-warp,.gd-rim,.gd-sheen,.gd-hover{display:none !important}')
 await nap(300)
 const hidden = await shotCard()
 await setRule('')
+if (process.env.GD_DUMP) {
+  const { writeFileSync } = await import('node:fs')
+  writeFileSync('/tmp/accept-shown.png', Buffer.from(shown, 'base64'))
+  writeFileSync('/tmp/accept-hidden.png', Buffer.from(hidden, 'base64'))
+}
 
 const frost = await evaluate(`window.__frost = async (offData, onData, box) => {
   const load = (d) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.src = 'data:image/png;base64,' + d })

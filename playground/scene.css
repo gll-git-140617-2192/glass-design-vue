@@ -3,6 +3,9 @@
 
 .scene {
   position: relative;
+  /* The one group the glass is allowed to sit in: it must contain the backdrop the
+     frost samples, so the scene itself and not a wrapper around the text. */
+  isolation: isolate;
   min-height: 100vh;
   padding: 64px 40px 96px;
   overflow: hidden;
@@ -14,6 +17,9 @@
 .scene::before {
   content: '';
   position: absolute;
+  /* Negative, so it lands below the content but above `.scene`'s own background —
+     only possible inside an isolated parent. */
+  z-index: -1;
   inset: -20%;
   background:
     radial-gradient(38% 44% at 18% 22%, #ff5a7a 0%, rgba(255, 90, 122, 0) 62%),
@@ -27,6 +33,7 @@
 .scene::after {
   content: '';
   position: absolute;
+  z-index: -1;
   inset: 0;
   background-image: linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
@@ -44,8 +51,10 @@
 }
 
 .scene__inner {
+  /* Relative for its own absolutely positioned children, but no z-index: a
+     stacking context here would exclude the scene gradient from the backdrop the
+     glass samples, and every surface above it would paint flat. */
   position: relative;
-  z-index: 1;
   max-width: 1040px;
   margin: 0 auto;
 }
@@ -156,8 +165,11 @@
 }
 
 .stage__items {
+  /* No z-index here on purpose. `.stage__art` is absolutely positioned and comes
+     first in the DOM, so the items already paint above it — while a stacking
+     context here would be the group the blended rings isolate, and the frost
+     inside it would sample an empty buffer. */
   position: relative;
-  z-index: 1;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(258px, 1fr));
   gap: 26px;

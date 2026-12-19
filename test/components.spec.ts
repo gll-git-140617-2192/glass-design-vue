@@ -35,12 +35,58 @@ describe('GlassCard', () => {
     const wrapper = mount(GlassCard, { slots: { default: '<b>hi</b>' } })
     const root = wrapper.element as HTMLElement
     expect(root.classList.contains('gd-surface')).toBe(true)
-    for (const layer of ['gd-warp', 'gd-rim', 'gd-sheen', 'gd-content']) {
+    for (const layer of ['gd-glass', 'gd-warp', 'gd-rim', 'gd-sheen', 'gd-content']) {
       expect(root.querySelector(`.${layer}`)).not.toBeNull()
     }
     expect(root.querySelector('.gd-content b')?.textContent).toBe('hi')
     expect(document.documentElement.dataset.glassTier).toBe('1')
     wrapper.unmount()
+  })
+
+  /** The rings blend, so they may not share a group with the warp or the frost disappears. */
+  it('keeps the blended rings out of the backdrop box', () => {
+    const wrapper = mount(GlassCard)
+    const root = wrapper.element as HTMLElement
+    const box = root.querySelector(':scope > .gd-glass')!
+    expect(box.querySelector('.gd-rim, .gd-sheen, .gd-hover')).toBeNull()
+    expect(root.querySelectorAll(':scope > .gd-rim, :scope > .gd-sheen')).toHaveLength(2)
+    wrapper.unmount()
+  })
+
+  it('paints the reference hover layers only for a clickable surface', () => {
+    const plain = mount(GlassCard)
+    const clickable = mount(GlassCard, { props: { interactive: true } })
+    expect(plain.findAll('.gd-hover')).toHaveLength(0)
+    expect(clickable.findAll('.gd-hover')).toHaveLength(3)
+    plain.unmount()
+    clickable.unmount()
+  })
+
+  /** The reference darkens a light backdrop with two shades painted under the glass. */
+  it('puts the overLight shades before the glass box', () => {
+    const plain = mount(GlassCard)
+    const light = mount(GlassCard, { props: { overLight: true } })
+    const lightRoot = light.element as HTMLElement
+    expect(plain.findAll('.gd-shade')).toHaveLength(0)
+    expect(lightRoot.querySelectorAll(':scope > .gd-shade')).toHaveLength(2)
+    const kids = [...lightRoot.children]
+    expect(kids.indexOf(lightRoot.querySelector('.gd-shade--deep')!)).toBeLessThan(kids.indexOf(lightRoot.querySelector('.gd-glass')!))
+    plain.unmount()
+    light.unmount()
+  })
+
+  it('halves the displacement when the glass sits over light', async () => {
+    const wrapper = mount(GlassCard, { props: { displacementScale: 120 } })
+    const light = mount(GlassCard, { props: { displacementScale: 120, overLight: true } })
+    const root = wrapper.element as HTMLElement
+    const lightRoot = light.element as HTMLElement
+    expect(lightRoot.classList.contains('gd-surface--light')).toBe(true)
+    await expect.poll(() => root.querySelector('filter')?.id).toMatch(/^gd\d+$/)
+    await expect.poll(() => lightRoot.querySelector('filter')?.id).toMatch(/^gd\d+$/)
+    const scale = (el: HTMLElement) => Number(el.querySelector('feDisplacementMap')?.getAttribute('scale'))
+    expect(scale(lightRoot)).toBeCloseTo(scale(root) / 2)
+    wrapper.unmount()
+    light.unmount()
   })
 
   it('wires an instance-scoped filter once the displacement map resolves', async () => {

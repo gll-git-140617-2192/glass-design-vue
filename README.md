@@ -64,6 +64,7 @@ so the JS alone renders nothing.
 | `displacementScale` | `70` |
 | `aberration` | `2` |
 | `interactive` | `false` (`true` on button) |
+| `overLight` | `false` — the glass sits on light content: backdrop is crushed to black, blur deepens, refraction halves |
 | `mouseContainer` | the surface itself |
 
 The wrappers declare the props that matter for their role; anything else falls through `$attrs` onto
@@ -136,8 +137,8 @@ client re-tags on mount).
 ## Design tokens
 
 `styles/glass.css` exposes the theme as `--glass-*` on `:root` — radius, padding, blur, saturate,
-tint, flat, shadow, rim, glow, text, sheen, duration, ease. Override them in your own CSS and the
-whole library follows.
+tint, flat, shadow, shadow-deep, rim, glow, glow-hot, text, sheen, duration, ease. Override them in
+your own CSS and the whole library follows.
 
 ```css
 :root {
@@ -153,9 +154,13 @@ Two traps in there, both measured rather than guessed:
 
 - `saturate()` is a **multiplier** when unitless, so `165` means 16 500 % and every channel clips to
   white. Pass a percentage. Props and `setGlassTheme` accept a bare number and append `%` for you.
-- Do not put `mix-blend-mode` on the decoration layers. A blended sibling forces the surface into an
-  offscreen group, Chromium then resolves `.gd-warp`'s backdrop inside that group, and the frost
-  plus refraction vanish while every computed style still reads correct.
+- The edge light **blends**, which makes every ancestor of the glass load-bearing. A
+  `mix-blend-mode` layer isolates the nearest ancestor stacking context, and if the frost lives
+  inside that same group Chromium resolves its backdrop against an empty buffer: blur and refraction
+  disappear while every computed style still reads correct. So the surface root forms no group of its
+  own — keep `transform`, `filter`, `opacity < 1`, `isolation` and `will-change` off the ancestors.
+  `v-glass` runs on markup that may already be transformed, so its rings are painted unblended
+  instead of silently killing the frost.
 
 A light treatment ships as a second stylesheet, applied by attribute:
 
@@ -195,9 +200,14 @@ maps) and the stylesheet at 4 kB (≈1 kB). Only ~7.5 kB gzip is on the critical
 ```bash
 npm run dev            # playground on :5183 over an animated scene
 npm run test           # vitest + jsdom unit tests
-npm run accept         # 25 real-Chromium checks over CDP (boots vite + Chrome itself)
+npm run accept         # 26 real-Chromium checks over CDP (boots vite + Chrome itself)
+npm run lab:diff       # screenshot A/B against the original React component
 npm run check          # typecheck + test + build + size-limit + publint
 ```
+
+`lab/` mounts the vendored `liquid-glass-react` next to the port over one backdrop and reports the
+mean pixel delta per scenario, split into the flat core and the 16 px rim band. Fidelity claims here
+come from those numbers, not from eyeballing.
 
 `npm run accept` exists because jsdom cannot composite a backdrop or resolve a tier selector. One of
 its checks screenshots a card with the glass layers hidden and again with them shown, then compares
